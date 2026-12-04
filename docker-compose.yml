@@ -1,0 +1,18 @@
+services:
+  md-paste:
+    build: .
+    container_name: md-paste
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: "/data"
+      ALLOW_SIGNUPS: "true"
+      MAX_PASTE_BYTES: "524288"
+      SITE_TITLE: "md.paste"
+    volumes:
+      - mdpaste_data:/data
+
+volumes:
+  mdpaste_data:

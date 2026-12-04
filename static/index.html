@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#191724" />
+  <title>md.paste — Rosé Pine Markdown Pastebin</title>
+  <meta name="description" content="Minimal, fast Markdown pastebin and sequential directory notes in Rosé Pine." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>
+    (function () {
+      try {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('motion');
+        }
+        var stored = localStorage.getItem('mdpaste_theme');
+        var theme = stored === 'light' || stored === 'dark'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#faf4ed' : '#191724');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <div class="nav-left">
+        <a class="wordmark" href="/" data-link>
+          <span class="wordmark-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="wm-grad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" style="stop-color: var(--cyan)" />
+                  <stop offset="45%" style="stop-color: var(--teal)" />
+                  <stop offset="80%" style="stop-color: var(--accent)" />
+                  <stop offset="100%" style="stop-color: var(--rose)" />
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="26" stroke="url(#wm-grad)" stroke-width="3" opacity="0.85" />
+              <path d="M20 41V23l8.5 11 8.5-11v18" stroke="var(--text)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="45" cy="40" r="3" fill="var(--cyan)" />
+            </svg>
+          </span>
+          <span class="wordmark-text">md<span class="wordmark-dot">.</span>paste</span>
+        </a>
+        <span class="nav-pill mono" id="nav-context">pastebin</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/" class="nav-link" data-link data-nav-key="new">New</a>
+        <a href="/explore" class="nav-link" data-link data-nav-key="explore">Explore</a>
+        <span id="nav-auth-slot" class="nav-auth-slot"></span>
+        <button type="button" class="icon-btn" id="theme-toggle" title="Toggle theme (t)" aria-label="Toggle dark or light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mono" id="shortcuts-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="page-shell">
+    <div class="wrap page loading-state">
+      <p class="mono muted">Loading md.paste…</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-left">
+        <span class="mono brand-footer">md.paste</span>
+        <span class="muted">· Rosé Pine Markdown Pastebin &amp; Sequential Notes</span>
+      </div>
+      <div class="footer-right mono muted">
+        <button type="button" class="text-btn" id="footer-shortcuts-btn">Press <kbd>?</kbd> for shortcuts</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <dialog id="shortcuts" aria-label="Keyboard shortcuts">
+    <div class="shortcuts-head">
+      <span class="mono">Keyboard shortcuts</span>
+      <button type="button" class="chip-btn" data-close-shortcuts>Esc</button>
+    </div>
+    <dl class="shortcuts-grid">
+      <dt><kbd>n</kbd></dt><dd>New paste / open editor</dd>
+      <dt><kbd>t</kbd></dt><dd>Toggle dark / light theme</dd>
+      <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous note in directory</dd>
+      <dt><kbd>e</kbd></dt><dd>Edit current note (owner) or fork</dd>
+      <dt><kbd>r</kbd></dt><dd>Open raw Markdown view</dd>
+      <dt><kbd>/</kbd></dt><dd>Filter files in directory</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Publish / save note from editor</dd>
+      <dt><kbd>?</kbd></dt><dd>Toggle this cheatsheet</dd>
+    </dl>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

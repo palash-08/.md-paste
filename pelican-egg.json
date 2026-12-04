@@ -1,0 +1,114 @@
+{
+  "_comment": "Pelican Panel / Pterodactyl PTDL_v2 Egg for md.paste",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T18:00:00+00:00",
+  "name": "md.paste",
+  "author": "hi@palash.pro",
+  "description": "Zero-dependency Python + SQLite Markdown pastebin and sequential directory notes in Rosé Pine.",
+  "features": null,
+  "docker_images": {
+    "Python 3.12": "ghcr.io/pelican-eggs/yolks:python_3.12",
+    "Python 3.11": "ghcr.io/pelican-eggs/yolks:python_3.11",
+    "Python 3.10": "ghcr.io/pelican-eggs/yolks:python_3.10"
+  },
+  "file_denylist": [],
+  "startup": "if [[ \"${AUTO_UPDATE}\" == \"1\" ]] && [ -d .git ]; then git pull --ff-only; fi; python3 app.py",
+  "config": {
+    "files": "{}",
+    "startup": "{\r\n    \"done\": \"Listening on http://\"\r\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nset -e\nmkdir -p /mnt/server\ncd /mnt/server\n\nREPO=\"${GIT_REPO:-https://github.com/palash-08/.md-paste.git}\"\nBRANCH=\"${GIT_BRANCH:-main}\"\n\nif [ -d .git ]; then\n  git fetch origin \"${BRANCH}\"\n  git checkout \"${BRANCH}\"\n  git pull --ff-only origin \"${BRANCH}\"\nelse\n  if [ -n \"$(ls -A /mnt/server 2>/dev/null)\" ]; then\n    mkdir -p /tmp/mdpaste_backup\n    if [ -d /mnt/server/data ]; then mv /mnt/server/data /tmp/mdpaste_backup/data; fi\n    rm -rf /mnt/server/* /mnt/server/.[!.]* 2>/dev/null || true\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n    if [ -d /tmp/mdpaste_backup/data ]; then mv /tmp/mdpaste_backup/data /mnt/server/data; fi\n    rm -rf /tmp/mdpaste_backup\n  else\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n  fi\nfi\n\nmkdir -p /mnt/server/data\necho \"md.paste installed successfully.\"\n",
+      "container": "ghcr.io/pelican-eggs/installers:alpine",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Site Title",
+      "description": "Display title shown in browser tabs and API health endpoint.",
+      "env_variable": "SITE_TITLE",
+      "default_value": "md.paste",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Allow Public Signups",
+      "description": "Allow anyone to register a /username/ namespace (true or false).",
+      "env_variable": "ALLOW_SIGNUPS",
+      "default_value": "true",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:true,false",
+      "field_type": "text"
+    },
+    {
+      "name": "Max Paste Bytes",
+      "description": "Maximum size in bytes for a single paste or Markdown note (default 524288 = 512 KB).",
+      "env_variable": "MAX_PASTE_BYTES",
+      "default_value": "524288",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|min:1024|max:10485760",
+      "field_type": "text"
+    },
+    {
+      "name": "Data Directory",
+      "description": "Directory where mdpaste.db and the auto-generated .secret key are stored.",
+      "env_variable": "DATA_DIR",
+      "default_value": "/home/container/data",
+      "user_viewable": true,
+      "user_editable": false,
+      "rules": "required|string",
+      "field_type": "text"
+    },
+    {
+      "name": "Git Repository",
+      "description": "Git repository URL cloned during Pelican server installation.",
+      "env_variable": "GIT_REPO",
+      "default_value": "https://github.com/palash-08/.md-paste.git",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string",
+      "field_type": "text"
+    },
+    {
+      "name": "Git Branch",
+      "description": "Git branch to clone during installation.",
+      "env_variable": "GIT_BRANCH",
+      "default_value": "main",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string",
+      "field_type": "text"
+    },
+    {
+      "name": "Auto Update on Start",
+      "description": "Set to 1 to run git pull before starting the server.",
+      "env_variable": "AUTO_UPDATE",
+      "default_value": "0",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:0,1",
+      "field_type": "text"
+    },
+    {
+      "name": "Secret Key",
+      "description": "Optional HMAC signing secret. Leave blank to auto-generate and persist in DATA_DIR/.secret.",
+      "env_variable": "SECRET_KEY",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string",
+      "field_type": "text"
+    }
+  ]
+}
