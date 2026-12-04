@@ -24,9 +24,9 @@
   },
   "scripts": {
     "installation": {
-      "script": "#!/bin/bash\nset -e\nmkdir -p /mnt/server\ncd /mnt/server\n\nREPO=\"${GIT_REPO:-https://github.com/palash-08/.md-paste.git}\"\nBRANCH=\"${GIT_BRANCH:-main}\"\n\nif [ -d .git ]; then\n  git fetch origin \"${BRANCH}\"\n  git checkout \"${BRANCH}\"\n  git pull --ff-only origin \"${BRANCH}\"\nelse\n  if [ -n \"$(ls -A /mnt/server 2>/dev/null)\" ]; then\n    mkdir -p /tmp/mdpaste_backup\n    if [ -d /mnt/server/data ]; then mv /mnt/server/data /tmp/mdpaste_backup/data; fi\n    rm -rf /mnt/server/* /mnt/server/.[!.]* 2>/dev/null || true\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n    if [ -d /tmp/mdpaste_backup/data ]; then mv /tmp/mdpaste_backup/data /mnt/server/data; fi\n    rm -rf /tmp/mdpaste_backup\n  else\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n  fi\nfi\n\nmkdir -p /mnt/server/data\necho \"md.paste installed successfully.\"\n",
+      "script": "#!/bin/ash\nset -e\nmkdir -p /mnt/server\ncd /mnt/server\n\nREPO=\"${GIT_REPO:-https://github.com/palash-08/.md-paste.git}\"\nBRANCH=\"${GIT_BRANCH:-main}\"\n\nif [ -d .git ]; then\n  git fetch origin \"${BRANCH}\"\n  git checkout \"${BRANCH}\"\n  git pull --ff-only origin \"${BRANCH}\"\nelse\n  if [ -n \"$(ls -A /mnt/server 2>/dev/null)\" ]; then\n    mkdir -p /tmp/mdpaste_backup\n    if [ -d /mnt/server/data ]; then mv /mnt/server/data /tmp/mdpaste_backup/data; fi\n    rm -rf /mnt/server/* /mnt/server/.[!.]* 2>/dev/null || true\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n    if [ -d /tmp/mdpaste_backup/data ]; then mv /tmp/mdpaste_backup/data /mnt/server/data; fi\n    rm -rf /tmp/mdpaste_backup\n  else\n    git clone --depth 1 --branch \"${BRANCH}\" \"${REPO}\" /mnt/server\n  fi\nfi\n\nmkdir -p /mnt/server/data\necho \"md.paste installed successfully.\"\n",
       "container": "ghcr.io/pelican-eggs/installers:alpine",
-      "entrypoint": "bash"
+      "entrypoint": "ash"
     }
   },
   "variables": [
