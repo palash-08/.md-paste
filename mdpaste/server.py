@@ -10,7 +10,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .config import Config
 from .db import (
@@ -164,6 +164,13 @@ class MDPasteHandler(BaseHTTPRequestHandler):
             [("Cache-Control", "no-cache")],
         )
 
+    def _raw_headers(self, filename: str, is_download: bool) -> list[tuple[str, str]]:
+        headers = [("Cache-Control", "no-store")]
+        if is_download:
+            safe_name = filename.replace('"', "").replace("\\", "").replace("\r", "").replace("\n", "")
+            headers.append(("Content-Disposition", f'attachment; filename="{safe_name}"'))
+        return headers
+
     def _session_cookie_header(self, raw_token: str | None, max_age: int) -> tuple[str, str]:
         if raw_token is None:
             return (
@@ -183,6 +190,8 @@ class MDPasteHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        query = parse_qs(parsed.query)
+        is_download = query.get("download", [""])[0].strip().lower() in {"1", "true", "yes"}
 
         try:
             if path == "/api/health":
@@ -271,7 +280,7 @@ class MDPasteHandler(BaseHTTPRequestHandler):
                     HTTPStatus.OK,
                     paste["content"].encode("utf-8"),
                     "text/markdown; charset=utf-8",
-                    [("Cache-Control", "no-store")],
+                    self._raw_headers(f"{short_id}.md", is_download),
                 )
                 return
 
@@ -285,11 +294,17 @@ class MDPasteHandler(BaseHTTPRequestHandler):
                         "/".join(parts[1:]),
                         viewer["id"] if viewer else None,
                     )
+                    slug = note["slug"]
+                    filename = (
+                        slug
+                        if slug.lower().endswith((".md", ".markdown"))
+                        else f"{slug}.md"
+                    )
                     self._send_bytes(
                         HTTPStatus.OK,
                         note["content"].encode("utf-8"),
                         "text/markdown; charset=utf-8",
-                        [("Cache-Control", "no-store")],
+                        self._raw_headers(filename, is_download),
                     )
                     return
 

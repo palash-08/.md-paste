@@ -879,6 +879,8 @@ function renderReaderView({ kind, data }) {
 
   const words = data.content.trim() ? data.content.trim().split(/\s+/).length : 0;
   const readMins = Math.max(1, Math.round(words / 220));
+  const rawName = isNote ? data.slug : data.short_id;
+  const downloadFilename = /\.(md|markdown)$/i.test(rawName) ? rawName : `${rawName}.md`;
 
   const appEl = $("#app");
   appEl.innerHTML = `
@@ -927,6 +929,7 @@ function renderReaderView({ kind, data }) {
             ${isNote && data.is_owner ? `<button type="button" class="btn btn-sm btn-primary" id="act-edit">Edit</button>` : ""}
             <button type="button" class="btn btn-sm" id="act-fork">Fork</button>
             <a class="btn btn-sm" href="${escapeHtml(data.raw_url)}" target="_blank" rel="noopener">Raw</a>
+            <a class="btn btn-sm" id="act-download" href="${escapeHtml(data.raw_url)}?download=1" download="${escapeHtml(downloadFilename)}">Download .md</a>
             <button type="button" class="btn btn-sm" id="act-copy-link">Copy Link</button>
             <button type="button" class="btn btn-sm" id="act-copy-md">Copy MD</button>
             ${
@@ -1665,6 +1668,9 @@ function setupGlobalListeners() {
       } else if (e.key === "r") {
         e.preventDefault();
         window.open(data.raw_url, "_blank", "noopener");
+      } else if (e.key === "d") {
+        e.preventDefault();
+        $("#act-download")?.click();
       }
     }
   });

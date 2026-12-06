@@ -119,6 +119,7 @@ done
 | `k` / `←` | Previous note in directory |
 | `e` | Edit note (owner) or fork to editor |
 | `r` | Open raw Markdown view |
+| `d` | Download Markdown (`.md`) file |
 | `/` | Focus filter input in directory view |
 | `Ctrl` + `Enter` | Publish paste / save note from editor |
 | `?` | Toggle keyboard shortcuts modal |

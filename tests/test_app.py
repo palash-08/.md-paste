@@ -256,6 +256,60 @@ class MDPasteTestCase(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(health["status"], "ok")
 
+    def test_raw_download_headers(self) -> None:
+        owner = self._opener()
+        self._request(
+            owner,
+            "POST",
+            "/api/auth/signup",
+            {"username": "palash", "password": "supersecret"},
+        )
+        self._request(
+            owner,
+            "PUT",
+            "/api/note/palash/0021.md",
+            {"content": "# Note 21\nHello", "visibility": "public"},
+        )
+        self._request(
+            owner,
+            "PUT",
+            "/api/note/palash/readme-slug",
+            {"content": "# Readme\nBody", "visibility": "public"},
+        )
+        _, _, paste = self._request(
+            owner,
+            "POST",
+            "/api/pastes",
+            {"content": "# Quick paste"},
+        )
+
+        # Normal raw has no Content-Disposition
+        with owner.open(f"{self.base_url}/palash/0021.md/raw", timeout=5) as resp:
+            self.assertIsNone(resp.headers.get("Content-Disposition"))
+
+        # ?download=1 sets attachment filename matching .md slug
+        with owner.open(f"{self.base_url}/palash/0021.md/raw?download=1", timeout=5) as resp:
+            self.assertEqual(
+                resp.headers.get("Content-Disposition"),
+                'attachment; filename="0021.md"',
+            )
+            self.assertEqual(resp.read().decode("utf-8"), "# Note 21\nHello")
+
+        # ?download=1 appends .md when slug lacks an extension
+        with owner.open(f"{self.base_url}/palash/readme-slug/raw?download=1", timeout=5) as resp:
+            self.assertEqual(
+                resp.headers.get("Content-Disposition"),
+                'attachment; filename="readme-slug.md"',
+            )
+
+        # ?download=1 works for anonymous pastes
+        short_id = paste["short_id"]
+        with owner.open(f"{self.base_url}/p/{short_id}/raw?download=1", timeout=5) as resp:
+            self.assertEqual(
+                resp.headers.get("Content-Disposition"),
+                f'attachment; filename="{short_id}.md"',
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
